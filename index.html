@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nike Air Zoom Mercurial Superfly</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body, html {
+    width: 100%; height: 100%;
+    background: #050505;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── Fixed 3D canvas sits behind everything ── */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    display: block;
+  }
+
+  /* ── Scrollable layer on top ── */
+  #scroll-container {
+    position: fixed;
+    inset: 0;
+    overflow-y: scroll;
+    z-index: 1;
+  }
+  #scroll-container::-webkit-scrollbar { width: 0; background: transparent; }
+
+  /* ── Page sections ── */
+  .page {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ── Shared utilities ── */
+  .font-syn { font-family: 'Syncopate', sans-serif; }
+
+  .glass {
+    background: rgba(18, 18, 18, 0.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .neon {
+    text-shadow:
+      0 0 8px rgba(255,0,77,0.9),
+      0 0 22px rgba(255,0,77,0.45),
+      0 0 45px rgba(255,0,77,0.2);
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 1.75rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syncopate', sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    letter-spacing: -0.04em;
+  }
+  .logo em { font-style: normal; color: #FF004D; }
+
+  .notify-btn {
+    background: rgba(18,18,18,0.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    padding: 0.55rem 1.6rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.3s, color 0.3s;
+  }
+  .notify-btn:hover { background: #fff; color: #000; }
+
+  /* ── HERO ── */
+  #hero { padding: 2rem; }
+
+  .hero-text {
+    position: absolute;
+    left: 2.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    max-width: 580px;
+  }
+  @media (min-width: 768px) { .hero-text { left: 6rem; } }
+
+  .hero-title {
+    font-family: 'Syncopate', sans-serif;
+    font-weight: 700;
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    line-height: 0.95;
+    background: linear-gradient(175deg, #ffffff 0%, #3a3a3a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-family: 'Syncopate', sans-serif;
+    font-size: clamp(0.8rem, 2vw, 1.6rem);
+    color: #FF004D;
+    margin-top: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-desc {
+    color: #6b7280;
+    font-size: clamp(0.85rem, 1.2vw, 1rem);
+    line-height: 1.65;
+    margin-top: 1.6rem;
+    max-width: 22rem;
+    font-weight: 300;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0.45;
+    animation: bob 2.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .scroll-hint span {
+    font-size: 0.6rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .chevron-icon {
+    width: 18px; height: 18px;
+    border-right: 1.5px solid #fff;
+    border-bottom: 1.5px solid #fff;
+    transform: rotate(45deg);
+  }
+  @keyframes bob {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* ── FEATURES ── */
+  #features { padding: 2rem; }
+
+  .feat-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    width: 100%;
+    padding: 0 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .feat-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    justify-content: center;
+  }
+
+  .feat-card {
+    background: rgba(18,18,18,0.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 1.75rem 2rem;
+    border-radius: 1rem;
+    max-width: 26rem;
+    transition: transform 0.3s ease, border-color 0.3s ease;
+  }
+  .feat-card:hover {
+    transform: scale(1.03);
+    border-color: rgba(255,255,255,0.12);
+  }
+  .feat-card:nth-child(2) { margin-left: 2.5rem; }
+
+  .feat-icon {
+    display: block;
+    width: 28px; height: 28px;
+    margin-bottom: 0.9rem;
+  }
+
+  .feat-title {
+    font-family: 'Syncopate', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.5rem;
+  }
+
+  .feat-desc {
+    color: #6b7280;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  /* ── CTA ── */
+  #cta {
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(to top, rgba(5,5,5,1) 0%, transparent 60%);
+  }
+
+  .cta-inner {
+    text-align: center;
+    z-index: 2;
+    width: 100%;
+    padding: 2rem;
+  }
+
+  .cta-title {
+    font-family: 'Syncopate', sans-serif;
+    font-weight: 700;
+    font-size: clamp(2.2rem, 6vw, 5rem);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .cta-title em { font-style: normal; color: #FF004D; }
+
+  .cta-desc {
+    color: #6b7280;
+    font-size: clamp(0.9rem, 1.3vw, 1.1rem);
+    max-width: 36rem;
+    margin: 0 auto 2.2rem;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .cta-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .preorder-btn {
+    position: relative;
+    padding: 1rem 2.2rem;
+    background: #FF004D;
+    color: #fff;
+    font-family: 'Syncopate', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    border: none;
+    border-radius: 9999px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    overflow: hidden;
+    transition: background 0.3s;
+    box-shadow: 0 0 28px rgba(255,0,77,0.45), 0 0 60px rgba(255,0,77,0.15);
+  }
+  .preorder-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%);
+    transition: transform 0.4s ease;
+  }
+  .preorder-btn:hover { background: #d40040; }
+  .preorder-btn:hover::after { transform: translateX(100%); }
+
+  .price-tag {
+    font-family: 'Syncopate', sans-serif;
+    font-size: 1.5rem;
+    color: #FFD700;
+    text-shadow: 0 0 20px rgba(255,215,0,0.3);
+  }
+
+  footer {
+    position: absolute;
+    bottom: 2rem;
+    width: 100%;
+    text-align: center;
+    font-size: 0.6rem;
+    color: #374151;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.8;
+  }
+
+  /* ── LOADER ── */
+  #loader {
+    position: fixed;
+    inset: 0;
+    background: #050505;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    transition: opacity 0.6s ease;
+  }
+  #loader.fade { opacity: 0; pointer-events: none; }
+
+  .spinner {
+    width: 3rem; height: 3rem;
+    border: 3px solid rgba(255,0,77,0.25);
+    border-top-color: #FF004D;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .load-label {
+    font-family: 'Syncopate', sans-serif;
+    color: #FFD700;
+    font-size: 0.7rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="spinner"></div>
+  <p class="load-label">Initializing</p>
+</div>
+
+<!-- Three.js background canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Fixed Nav -->
+<nav>
+  <div class="logo font-syn">NIKE<em>.</em></div>
+  <button class="notify-btn">Notify Me</button>
+</nav>
+
+<!-- Scrollable HTML content -->
+<div id="scroll-container">
+
+  <!-- PAGE 1 · HERO -->
+  <section class="page" id="hero">
+    <div class="hero-text">
+      <h1 class="hero-title">AIR<br>ZOOM</h1>
+      <p class="hero-sub neon">MERCURIAL SUPERFLY</p>
+      <p class="hero-desc">
+        Engineered for the exact specifications of championship athletes.
+        Velocity redefined in 3D space.
+      </p>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">
+      <span>Scroll to Explore</span>
+      <div class="chevron-icon"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 2 · FEATURES -->
+  <section class="page" id="features">
+    <div class="feat-wrap">
+      <div class="feat-col">
+
+        <div class="feat-card">
+          <!-- Wind icon -->
+          <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="#FF004D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2"/>
+            <path d="M10.59 19.41A2 2 0 1 0 14 16H2"/>
+            <path d="M15.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/>
+          </svg>
+          <h3 class="feat-title">Vaporposite+ Upper</h3>
+          <p class="feat-desc">
+            A grippy grid mesh combined with a premium lining for optimal ball control
+            at high speeds. Your foot moves intuitively with the game.
+          </p>
+        </div>
+
+        <div class="feat-card">
+          <!-- Zap icon -->
+          <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="#FFD700" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <h3 class="feat-title">Zoom Air Unit</h3>
+          <p class="feat-desc">
+            The first ever ¾-length articulated Zoom Air unit sits in the plate,
+            delivering springy underfoot feel that drives you faster.
+          </p>
+        </div>
+
+        <div class="feat-card">
+          <!-- Shield icon -->
+          <svg class="feat-icon" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <h3 class="feat-title">Tri-Star Studs</h3>
+          <p class="feat-desc">
+            Multi-directional traction with every step. The metallic gold soleplate
+            ensures stability during explosive directional changes.
+          </p>
+        </div>
+
+      </div>
+      <!-- Right col is empty — 3D shoe occupies this space -->
+      <div></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3 · CTA -->
+  <section class="page" id="cta">
+    <div class="cta-inner">
+      <h2 class="cta-title">OWN THE <em>PITCH</em></h2>
+      <p class="cta-desc">
+        Experience the future of speed.<br>
+        Limited Gold Edition dropping worldwide.
+      </p>
+      <div class="cta-btns">
+        <button class="preorder-btn">
+          <!-- ShoppingBag icon -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          Pre-order Now
+        </button>
+        <span class="price-tag">$295.00</span>
+      </div>
+    </div>
+
+    <footer>
+      © 2026 Nike Inc. All Rights Reserved.
+      <br>Concept 3D UI/UX Showcase
+    </footer>
+  </section>
+
+</div><!-- /scroll-container -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  THREE.JS r128 SCENE
+// ═══════════════════════════════════════════════
+
+const canvas  = document.getElementById('bg-canvas');
+const scene   = new THREE.Scene();
+scene.background = new THREE.Color(0x050505);
+
+const camera  = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 6);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled  = true;
+renderer.shadowMap.type     = THREE.PCFSoftShadowMap;
+
+// ── MATERIALS ──────────────────────────────────
+
+const upperMat = new THREE.MeshPhysicalMaterial({
+  color: 0x0d0d0d, metalness: 0.9, roughness: 0.4,
+  clearcoat: 1.0, clearcoatRoughness: 0.1
+});
+
+const heelMat = new THREE.MeshPhysicalMaterial({
+  color: 0x181818, metalness: 0.5, roughness: 0.65,
+  clearcoat: 0.5, clearcoatRoughness: 0.2
+});
+
+const swooshMat = new THREE.MeshStandardMaterial({
+  color: 0xFF004D, emissive: 0xFF004D,
+  emissiveIntensity: 2.8, toneMapped: false
+});
+
+const goldMat = new THREE.MeshPhysicalMaterial({
+  color: 0xFFD700, metalness: 1.0, roughness: 0.06,
+  envMapIntensity: 2.5
+});
+
+const midMat = new THREE.MeshPhysicalMaterial({
+  color: 0x161616, metalness: 0.2, roughness: 0.85
+});
+
+// ── SHOE GROUP ─────────────────────────────────
+
+const shoeGroup = new THREE.Group();
+scene.add(shoeGroup);
+
+// Inner sub-group for float animation
+const floatGroup = new THREE.Group();
+shoeGroup.add(floatGroup);
+
+// Helper: build a "capsule-like" shape from cylinder + 2 spheres
+function buildCapsule(rTop, rBot, height, mat) {
+  const g = new THREE.Group();
+  const cyl  = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, height, 32), mat);
+  const capT = new THREE.Mesh(new THREE.SphereGeometry(rTop, 32, 16), mat);
+  const capB = new THREE.Mesh(new THREE.SphereGeometry(rBot, 32, 16), mat);
+  capT.position.y =  height / 2;
+  capB.position.y = -height / 2;
+  g.add(cyl, capT, capB);
+  return g;
+}
+
+// Main upper body
+const upperBody = buildCapsule(0.68, 0.68, 2.0, upperMat);
+upperBody.rotation.z = Math.PI / 2;
+upperBody.position.set(0, 0.42, 0);
+upperBody.children.forEach(m => { m.castShadow = true; });
+floatGroup.add(upperBody);
+
+// Toe box rounding
+const toeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.63, 32, 32), upperMat);
+toeMesh.scale.set(0.7, 0.65, 0.9);
+toeMesh.position.set(1.08, 0.22, 0);
+toeMesh.castShadow = true;
+floatGroup.add(toeMesh);
+
+// Heel counter (slightly lighter material)
+const heelMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 32), heelMat);
+heelMesh.scale.set(0.72, 0.78, 0.92);
+heelMesh.position.set(-0.95, 0.24, 0);
+heelMesh.castShadow = true;
+floatGroup.add(heelMesh);
+
+// Collar / ankle sock
+const collarCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 1.1, 32), heelMat);
+collarCyl.position.set(-0.88, 0.98, 0);
+collarCyl.rotation.z = 0.28;
+collarCyl.castShadow = true;
+floatGroup.add(collarCyl);
+
+// Ankle collar ring (top cap)
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 16, 48), heelMat);
+collarRing.position.set(-0.6, 1.49, 0);
+collarRing.rotation.x = Math.PI / 2;
+floatGroup.add(collarRing);
+
+// Emissive energy swoosh (torus arc)
+const swoosh = new THREE.Mesh(
+  new THREE.TorusGeometry(0.82, 0.056, 16, 64, Math.PI * 1.25),
+  swooshMat
+);
+swoosh.position.set(0.22, 0.52, 0.68);
+swoosh.rotation.set(0.18, 0, -0.22);
+floatGroup.add(swoosh);
+
+// Lace tongue accent strip
+const accentGeo = new THREE.BoxGeometry(0.9, 0.08, 0.55);
+const accentMat = new THREE.MeshPhysicalMaterial({
+  color: 0xFF004D, emissive: 0xFF004D, emissiveIntensity: 0.5,
+  roughness: 0.6, metalness: 0.2
+});
+const accent = new THREE.Mesh(accentGeo, accentMat);
+accent.position.set(-0.05, 0.82, 0.5);
+accent.rotation.x = -0.2;
+floatGroup.add(accent);
+
+// Midsole slab
+const midSlab = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.18, 1.0), midMat);
+midSlab.position.set(0.08, -0.32, 0);
+floatGroup.add(midSlab);
+
+// Soleplate (rotated cylinder)
+const soleCap = buildCapsule(0.12, 0.14, 2.3, goldMat);
+soleCap.rotation.z = Math.PI / 2;
+soleCap.position.set(0.08, -0.42, 0);
+floatGroup.add(soleCap);
+
+// Cleat studs
+const studPositions = [
+  [1.05, -0.52,  0.33],
+  [1.05, -0.52, -0.33],
+  [0.1,  -0.52,  0.43],
+  [0.1,  -0.52, -0.43],
+  [-0.78,-0.52,  0.33],
+  [-0.78,-0.52, -0.33],
+];
+const studGeo = new THREE.ConeGeometry(0.095, 0.28, 16);
+studPositions.forEach(([x,y,z]) => {
+  const s = new THREE.Mesh(studGeo, goldMat);
+  s.position.set(x, y, z);
+  s.rotation.x = Math.PI; // point downward
+  s.castShadow = true;
+  floatGroup.add(s);
+});
+
+// ── PARTICLE FIELD ──────────────────────────────
+
+const PART_COUNT = 350;
+const pGeo  = new THREE.BufferGeometry();
+const pPos  = new Float32Array(PART_COUNT * 3);
+const pCol  = new Float32Array(PART_COUNT * 3);
+
+for (let i = 0; i < PART_COUNT; i++) {
+  pPos[i*3]   = (Math.random()-0.5)*16;
+  pPos[i*3+1] = (Math.random()-0.5)*16;
+  pPos[i*3+2] = (Math.random()-0.5)*16;
+  if (Math.random() > 0.4) {
+    pCol[i*3]=1; pCol[i*3+1]=0.02; pCol[i*3+2]=0.3;   // neon red
+  } else {
+    pCol[i*3]=1; pCol[i*3+1]=0.85; pCol[i*3+2]=0.02;  // gold
+  }
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color',    new THREE.BufferAttribute(pCol, 3));
+
+const pMat = new THREE.PointsMaterial({
+  size: 0.045, transparent: true, opacity: 0.38,
+  vertexColors: true, sizeAttenuation: true
+});
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// ── LIGHTING ───────────────────────────────────
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.18));
+
+const spot1 = new THREE.SpotLight(0xffffff, 2.2);
+spot1.position.set(10, 10, 10);
+spot1.angle = 0.15; spot1.penumbra = 1;
+spot1.castShadow = true;
+scene.add(spot1);
+
+const spot2 = new THREE.SpotLight(0xFF004D, 6.5);
+spot2.position.set(-10, 5, -5);
+spot2.angle = 0.22; spot2.penumbra = 1;
+scene.add(spot2);
+
+const spot3 = new THREE.SpotLight(0xFFD700, 3.2);
+spot3.position.set(2, -6, 8);
+spot3.angle = 0.3; spot3.penumbra = 1;
+scene.add(spot3);
+
+// Cool blue fill from front-right
+const fill = new THREE.PointLight(0x3366ff, 1.2, 18);
+fill.position.set(4, 2, 5);
+scene.add(fill);
+
+// Subtle shadow plane
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.ShadowMaterial({ opacity: 0.45 })
+);
+shadowPlane.rotation.x = -Math.PI / 2;
+shadowPlane.position.y = -1.5;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+// ── SCROLL TRACKING ────────────────────────────
+
+let scrollProgress = 0;
+const sc = document.getElementById('scroll-container');
+sc.addEventListener('scroll', () => {
+  const max = sc.scrollHeight - sc.clientHeight;
+  scrollProgress = max > 0 ? sc.scrollTop / max : 0;
+}, { passive: true });
+
+// ── ANIMATION ──────────────────────────────────
+
+const clock = new THREE.Clock();
+
+let curRotY = 0, curRotZ = 0, curRotX = 0;
+let curScale = 1, curPosX = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+  const p = scrollProgress;
+
+  // Scroll ranges per section (0→1/3, 1/3→2/3, 2/3→1)
+  const r1 = Math.min(p / (1/3), 1);
+  const r2 = Math.min(Math.max((p - 1/3) / (1/3), 0), 1);
+  const r3 = Math.min(Math.max((p - 2/3) / (1/3), 0), 1);
+
+  // Gentle float
+  floatGroup.position.y = Math.sin(t * 1.9) * 0.12;
+
+  // Target transforms (matching original logic)
+  const tRotY  = (r1 * Math.PI * 2) + (r2 * Math.PI) + (r3 * Math.PI * 0.5);
+  const tRotZ  = (r1 * 0.2) - (r2 * 0.4) + (r3 * 0.1);
+  const tRotX  = (r2 * 0.5) - (r3 * 0.2);
+  const tScale = 1 - (r2 * 0.2) + (r3 * 0.1);
+  const tPosX  = (r2 * 2.0) - (r3 * 2.0);
+
+  // Smooth interpolation
+  const lf = 0.08;
+  curRotY  += (tRotY  - curRotY)  * lf;
+  curRotZ  += (tRotZ  - curRotZ)  * lf;
+  curRotX  += (tRotX  - curRotX)  * lf;
+  curScale += (tScale - curScale) * 0.1;
+  curPosX  += (tPosX  - curPosX)  * 0.1;
+
+  shoeGroup.rotation.set(curRotX, curRotY, curRotZ);
+  shoeGroup.scale.setScalar(curScale);
+  shoeGroup.position.x = curPosX;
+
+  // Particle slow drift
+  particles.rotation.y =  t * 0.028;
+  particles.rotation.x =  t * 0.012;
+
+  // Swoosh pulse
+  swoosh.material.emissiveIntensity = 2.2 + Math.sin(t * 2.8) * 1.1;
+  accent.material.emissiveIntensity = 0.4 + Math.sin(t * 3.2 + 1) * 0.35;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ── RESIZE ─────────────────────────────────────
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── HIDE LOADER ────────────────────────────────
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    loader.classList.add('fade');
+    setTimeout(() => loader.remove(), 650);
+  }, 900);
+});
+</script>
+</body>
+</html>
